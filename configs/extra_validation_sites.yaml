@@ -1,0 +1,13 @@
+sites:
+  - name: 安徽三河国家湿地公园
+    boundary: data/extra_validation/安徽三河国家湿地公园/边界.shp
+    image_dir: data/extra_validation/安徽三河国家湿地公园
+
+  - name: 陕西华阴太华湖国家级湿地公园
+    boundary: data/extra_validation/陕西华阴太华湖国家级湿地公园/bound.shp
+    image_dir: data/extra_validation/陕西华阴太华湖国家级湿地公园
+
+  - name: 贵州草海国家级自然保护区
+    boundary: data/extra_validation/贵州草海国家级自然保护区/bound.shp
+    images:
+      - data/dataset_multisensor/images/scene_13356517001_image.tif

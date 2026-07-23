@@ -1,0 +1,9 @@
+# Local datasets and generated training artifacts
+data/
+runs/
+weights/
+
+# Local IDE and Python runtime caches
+.idea/
+__pycache__/
+*.py[cod]

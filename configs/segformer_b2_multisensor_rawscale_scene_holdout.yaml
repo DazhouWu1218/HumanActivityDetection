@@ -1,0 +1,121 @@
+experiment:
+  name: segformer_b2_multisensor_3class_rawscale_scene_holdout_6val
+  output_dir: runs
+
+seed: 42
+ignore_index: 255
+classes:
+  - background
+  - agriculture
+  - built_activity
+  - transport
+
+data:
+  root: data/dataset_multisensor
+  # Six complete scenes are validation-only; the other 48 scenes are train-only.
+  manifest: data/dataset_multisensor/manifests/samples_scene_holdout_6val.csv
+  image_template: images/scene_{scene_id}_image.tif
+  label_template: labels/scene_{scene_id}_label.tif
+  bands: [1, 2, 3, 4]
+  label_remap:
+    2: 255
+    3: 2
+    4: 2
+    5: 2
+    6: 3
+    7: 255
+    8: 255
+  anchor_class_remap:
+    2: 255
+    3: 2
+    4: 2
+    5: 2
+    6: 3
+    7: 255
+    8: 255
+  drop_ignored_anchor_samples: true
+  normalization: none
+  max_open_files_per_worker: 8
+  augmentation:
+    horizontal_flip_p: 0.5
+    vertical_flip_p: 0.5
+    rotate90_p: 0.5
+    brightness_contrast_p: 0.5
+    brightness: 0.06
+    contrast: 0.10
+    normalized_spectral_p: 0.35
+    normalized_global_gain: 0.08
+    normalized_global_bias: 0.03
+    normalized_channel_gain: 0.03
+    normalized_channel_bias: 0.02
+    normalized_noise_p: 0.10
+    normalized_noise_std: 0.01
+    normalized_clip: 1.25
+
+loader:
+  batch_size: 8
+  val_batch_size: 8
+  num_workers: 4
+  prefetch_factor: 2
+  pin_memory: true
+  drop_last: true
+  balanced_sampling: true
+  sampler_power: 0.25
+  scene_sampler_power: 0.75
+  scene_sampler_smoothing: 50.0
+  max_sampler_weight: 5.0
+  samples_per_epoch: 12000
+
+model:
+  name: segformer_b2
+  in_channels: 4
+  num_classes: 4
+  pretrained: true
+  pretrained_checkpoint: weights/pretrained/segformer-b2-ade512
+  local_files_only: true
+  class_names: [background, agriculture, built_activity, transport]
+  plugin_modules: []
+
+loss:
+  cross_entropy_weight: 1.0
+  dice_weight: 1.0
+  dice_include_background: false
+  class_weights: [0.25, 0.45, 1.0, 1.3728]
+
+train:
+  epochs: 60
+  learning_rate: 0.00006
+  min_learning_rate: 0.000001
+  weight_decay: 0.01
+  accumulation_steps: 1
+  grad_clip: 1.0
+  amp: bf16
+  log_interval: 20
+  early_stopping_patience: 8
+  early_stopping_min_delta: 0.002
+
+cudnn_benchmark: true
+matmul_precision: high
+
+tensorboard:
+  enabled: true
+  subdir: tensorboard
+  flush_secs: 10
+
+validation_visualization:
+  enabled: true
+  num_tiles: 40
+  tiles_per_figure: 8
+  min_target_pixels: 64
+  subdir: valid_tiles
+  seed: 42
+
+extra_validation:
+  enabled: true
+  sites_config: configs/extra_validation_sites.yaml
+  subdir: extra_validation
+  patch_size: 512
+  stride: 384
+  batch_size: 8
+  max_overview_dimension: 2200
+

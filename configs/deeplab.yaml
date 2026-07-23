@@ -1,0 +1,101 @@
+experiment:
+  name: deeplabv3_resnet50_3class_scene_aug_cap700
+  output_dir: runs
+
+seed: 42
+ignore_index: 255
+classes:
+  - background
+  - agriculture
+  - built_activity
+  - transport
+
+data:
+  root: data/dataset
+  manifest: data/dataset/manifests/samples_3class_scene_cap700.csv
+  image_template: images/scene_{scene_id}_image.tif
+  label_template: labels/scene_{scene_id}_label.tif
+  bands: [1, 2, 3, 4]
+  label_remap:
+    2: 255
+    3: 2
+    4: 3
+  normalization: scene
+  scene_stats: scene_stats.json
+  # Recomputed from 1,000 current training windows (189,082,788 valid pixels).
+  mean: [0.751097, 0.697127, 0.527153, 0.600079]
+  std: [0.085371, 0.102216, 0.145238, 0.244076]
+  max_open_files_per_worker: 8
+  augmentation:
+    horizontal_flip_p: 0.5
+    vertical_flip_p: 0.5
+    rotate90_p: 0.5
+    # Raw-space brightness offsets interact badly with per-scene std values,
+    # so radiometric jitter is applied after scene normalization instead.
+    brightness_contrast_p: 0.0
+    brightness: 0.0
+    contrast: 0.0
+    normalized_spectral_p: 0.7
+    normalized_global_gain: 0.12
+    normalized_global_bias: 0.15
+    normalized_channel_gain: 0.05
+    normalized_channel_bias: 0.05
+    normalized_noise_p: 0.2
+    normalized_noise_std: 0.02
+    normalized_clip: 6.0
+
+loader:
+  batch_size: 8
+  val_batch_size: 8
+  num_workers: 4
+  prefetch_factor: 2
+  pin_memory: true
+  drop_last: true
+  balanced_sampling: true
+  sampler_power: 0.25
+  scene_sampler_power: 0.75
+  scene_sampler_smoothing: 50.0
+  max_sampler_weight: 5.0
+
+model:
+  name: deeplabv3_resnet50
+  in_channels: 4
+  num_classes: 4
+  pretrained_backbone: true
+  plugin_modules: []
+
+loss:
+  cross_entropy_weight: 1.0
+  dice_weight: 1.0
+  dice_include_background: false
+  # Conservative sqrt inverse-frequency weights. Dice and balanced sampling
+  # already handle part of the imbalance, so rare classes are not over-weighted.
+  class_weights: [0.25, 0.5, 1.0, 1.0]
+
+train:
+  epochs: 60
+  learning_rate: 0.0001
+  min_learning_rate: 0.000001
+  weight_decay: 0.0005
+  accumulation_steps: 1
+  grad_clip: 1.0
+  amp: bf16
+  log_interval: 20
+  early_stopping_patience: 8
+  early_stopping_min_delta: 0.002
+
+cudnn_benchmark: true
+matmul_precision: high
+
+tensorboard:
+  enabled: true
+  subdir: tensorboard
+  flush_secs: 10
+
+validation_visualization:
+  enabled: true
+  num_tiles: 40
+  tiles_per_figure: 8
+  min_target_pixels: 64
+  subdir: valid_tiles
+  seed: 42
